@@ -14,8 +14,6 @@
 local HUB_VERSION = "1.3"
 
 if getgenv().BWHub then pcall(getgenv().BWHub.Unload) end
-local TIER = getgenv().ArtemisTier or "free"
-local function isPremium() return TIER == "premium" end
 
 local Players          = game:GetService("Players")
 local RunService       = game:GetService("RunService")
@@ -3937,15 +3935,14 @@ function Container:Toggle(text, path, opts)
         box.BackgroundColor3 = v and T.Accent or T.Row
         if not opts.color then label.TextColor3 = v and T.Text or T.Dim end
     end
-    local locked = opts.premium and not isPremium()
-    if locked then
+    if opts.premium and (getgenv().ArtemisTier or "free") ~= "premium" then
         label.Text = "🔒 " .. text
         label.TextColor3 = T.Dim
         check.Visible = false
         box.BackgroundColor3 = T.Row
+        return row
     end
     bind(hit.MouseButton1Click, function()
-        if locked then return end
         local v = not getS(path)
         setS(path, v)
         if opts.callback then opts.callback(v) end
