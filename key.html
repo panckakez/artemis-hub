@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artemis — Free Key</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#08080a;color:#eae6ee;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center}
+.card{background:#111114;border:1px solid #2a2630;border-radius:14px;padding:36px 32px;max-width:420px;width:90%;text-align:center}
+h1{font-size:2rem;font-weight:900;background:linear-gradient(135deg,#ff40a0,#c864ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px}
+.sub{color:#8a7e92;font-size:.85rem;margin-bottom:24px}
+.key-box{background:#08080a;border:1px solid #ff40a0;border-radius:8px;padding:14px;font-family:'Courier New',monospace;font-size:1.1rem;color:#ff40a0;cursor:pointer;position:relative;user-select:all;letter-spacing:.05em;margin-bottom:12px}
+.key-box:hover::after{content:'click to copy';position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:.65rem;color:#8a7e92;font-family:system-ui}
+.key-box.copied::after{content:'copied!';color:#ff40a0}
+.info{color:#8a7e92;font-size:.75rem;margin-top:16px;line-height:1.6}
+.info b{color:#ff40a0}
+.tag{display:inline-block;font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,64,160,.12);color:#ff40a0;border:1px solid #ff40a0;border-radius:16px;padding:3px 12px;margin-bottom:18px}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>ARTEMIS</h1>
+  <div class="tag">FREE KEY</div>
+  <p class="sub">Copy this key and paste it in the hub when prompted.</p>
+  <div class="key-box" id="key">Loading...</div>
+  <p class="info">
+    This key expires in <b>4 hours</b> from generation.<br>
+    One key per machine (HWID locked).<br>
+    Need premium? Join our Discord.
+  </p>
+</div>
+<script>
+// Fetch a free key from the worker
+const WORKER = "https://artemis-keys.YOUR_SUBDOMAIN.workers.dev"; // FILL
+const el = document.getElementById("key");
+
+// For now, show a static demo key — replace with fetch once worker is deployed
+el.textContent = "AFREE-DEMO-KEYY-HERE";
+
+el.addEventListener("click", () => {
+  navigator.clipboard.writeText(el.textContent).then(() => {
+    el.classList.add("copied");
+    setTimeout(() => el.classList.remove("copied"), 1500);
+  }).catch(() => {});
+});
+</script>
+</body>
+</html>
