@@ -4137,6 +4137,14 @@ local function Category(icon, title)
         table.insert(cat.pages, page)
         if not cat.active then cat.active = page; page.tab.TextColor3 = T.Text; page.underline.Visible = true end
 
+        page.locked = false
+        function page:Lock()
+            if (getgenv().ArtemisTier or "free") == "premium" then return end
+            page.locked = true
+            local ov = new("Frame", { Parent = page.frame, ZIndex = 99, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.6, BorderSizePixel = 0 })
+            new("TextLabel", { Parent = ov, ZIndex = 100, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(300, 60), BackgroundTransparency = 1,
+                Font = Enum.Font.GothamBold, TextSize = 22, TextColor3 = Color3.fromRGB(255, 64, 160), Text = "🔒 Premium Only" })
+        end
         function page:Panel(col, title, heightScale)
             local n = #page.cols[col]:GetChildren()
             local gap = heightScale < 1 and 4 or 0
@@ -4780,6 +4788,7 @@ end
 
 do
     local p = CatList:Page("Players")
+    p:Lock()
     local list = p:Panel(1, "Players (character · roblox · tribe · lvl · dist)", 1)
     local tribes = p:Panel(2, "Tribes online", 1)
     list.frame.Parent.Size = UDim2.new(1, 0, 1, 0)
@@ -4851,6 +4860,7 @@ do
     -- by 395 st). World -> map uses the game's LatLon: u = x / 28672 + 0.5, v = z / 28672 + 0.5 (0..1 on the image).
     -- Map art: Shared.UIAssets.Frame["map_tidebreak" | "map_clover"].id, mode from workspace attribute BW_Map.
     local mp = CatList:Page("Map")
+    mp:Lock()
     local mapPanel = mp:Panel(1, "World map (player pivots)", 1)
     local opts = mp:Panel(2, "Map options", 1)
     mp.cols[1].Size = UDim2.new(0.68, -5, 1, 0)
@@ -5150,6 +5160,7 @@ end
 
 do
     local p = CatList:Page("Intel")
+    p:Lock()
     local hm = p:Panel(1, "Base Heatmap", 1)
     hm:Toggle("Show heat on radar map", "Map.Heat")
     hm:Slider("Min time in cell", "Map.HeatMin", 30, 1800, 30, "%ds")
