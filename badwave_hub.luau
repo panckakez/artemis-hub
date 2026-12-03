@@ -14,6 +14,8 @@
 local HUB_VERSION = "1.3"
 
 if getgenv().BWHub then pcall(getgenv().BWHub.Unload) end
+local TIER = getgenv().ArtemisTier or "free"
+local function isPremium() return TIER == "premium" end
 
 local Players          = game:GetService("Players")
 local RunService       = game:GetService("RunService")
@@ -3935,7 +3937,15 @@ function Container:Toggle(text, path, opts)
         box.BackgroundColor3 = v and T.Accent or T.Row
         if not opts.color then label.TextColor3 = v and T.Text or T.Dim end
     end
+    local locked = opts.premium and not isPremium()
+    if locked then
+        label.Text = "🔒 " .. text
+        label.TextColor3 = T.Dim
+        check.Visible = false
+        box.BackgroundColor3 = T.Row
+    end
     bind(hit.MouseButton1Click, function()
+        if locked then return end
         local v = not getS(path)
         setS(path, v)
         if opts.callback then opts.callback(v) end
@@ -4278,7 +4288,7 @@ do
     main:Toggle("Aimbot (hold key)", "Aimbot.Enabled", { key = "Keys.Aim" })
     main:Toggle("Aimlock (toggle)", "Aimbot.Aimlock", { key = "Keys.Aimlock" })
     main:Toggle("Stick To Target", "Aimbot.TargetLock")
-    main:Toggle("⚠ Triggerbot (hold key = keep firing)", "Aimbot.TriggerBot", { key = "Keys.Trigger", gear = function(g)
+    main:Toggle("⚠ Triggerbot (hold key = keep firing)", "Aimbot.TriggerBot", { premium = true, key = "Keys.Trigger", gear = function(g)
         g:Cycle("Mode", "Aimbot.TriggerMode", { "Hold", "Auto" })
         g:Slider("Delay", "Aimbot.TriggerDelay", 10, 500, 10, "%dms")
         g:Toggle("Wall Check", "Aimbot.TriggerWallCheck")
@@ -4312,13 +4322,13 @@ do
 
     p = CatAim:Page("Silent")
     local sil = p:Panel(1, "Silent Aim", 1)
-    sil:Toggle("⚠ Silent Aim", "Aimbot.Silent")
+    sil:Toggle("⚠ Silent Aim", "Aimbot.Silent", { premium = true })
     sil:Slider("Silent FOV", "Aimbot.SilentFOV", 20, 1000, 5)
     sil:Slider("Hit Chance", "Aimbot.HitChance", 1, 100, 1, "%d%%")
     sil:Separator()
-    sil:Toggle("Only visible targets (server blocks walls)", "Aimbot.SilentVis")
+    sil:Toggle("Only visible targets (server blocks walls)", "Aimbot.SilentVis", { premium = true })
     sil:Separator()
-    sil:Toggle("Force Shot Underwater", "Weapons.ForceWater")
+    sil:Toggle("Force Shot Underwater", "Weapons.ForceWater", { premium = true })
     sil:Label("Targets / part / prediction come from the Targeting tab.")
     local silInfo = p:Panel(2, "Status", 1)
     local silLabel = silInfo:Label("")
@@ -4579,7 +4589,7 @@ do
 
     p = CatMove:Page("Mount")
     local main = p:Panel(1, "Mount Speed", 1)
-    main:Toggle("⚠ Mount Speedhack", "Mount.Enabled", { key = "Keys.Mount" })
+    main:Toggle("⚠ Mount Speedhack", "Mount.Enabled", { premium = true, key = "Keys.Mount" })
     main:Slider("Multiplier", "Mount.Multiplier", 1, 5, 0.01, "x%.2f")
     main:Toggle("Safe Cap (never above x1.14)", "Mount.SafeCap")
     main:Toggle("Adaptive (learn server limit)", "Mount.Adaptive")
@@ -4633,18 +4643,18 @@ local CatCombat = CatMisc
 do
     local p = CatCombat:Page("Weapons")
     local wpn = p:Panel(1, "Weapons", 1)
-    wpn:Toggle("No Recoil", "Weapons.NoRecoil")
-    wpn:Toggle("No Camera Shake", "Weapons.NoShake")
-    wpn:Toggle("No Mounted Sway", "Weapons.NoSway")
-    wpn:Toggle("No Spread (client)", "Weapons.NoSpread")
+    wpn:Toggle("No Recoil", "Weapons.NoRecoil", { premium = true })
+    wpn:Toggle("No Camera Shake", "Weapons.NoShake", { premium = true })
+    wpn:Toggle("No Mounted Sway", "Weapons.NoSway", { premium = true })
+    wpn:Toggle("No Spread (client)", "Weapons.NoSpread", { premium = true })
     wpn:Separator()
-    wpn:Toggle("Rapid Fire", "Weapons.RapidFire", { gear = function(g)
+    wpn:Toggle("Rapid Fire", "Weapons.RapidFire", { premium = true, gear = function(g)
         g:Slider("Cycle time", "Weapons.FireRateMult", 0.05, 1, 0.05, "x%.2f")
     end })
-    wpn:Toggle("Fast Reload", "Weapons.FastReload", { gear = function(g)
+    wpn:Toggle("Fast Reload", "Weapons.FastReload", { premium = true, gear = function(g)
         g:Slider("Reload time", "Weapons.ReloadMult", 0.05, 1, 0.05, "x%.2f")
     end })
-    wpn:Toggle("No Arrow / Bullet Drop", "Weapons.NoDrop")
+    wpn:Toggle("No Arrow / Bullet Drop", "Weapons.NoDrop", { premium = true })
     wpn:Toggle("Bullet Tracers (my shots)", "Weapons.Tracers", { gear = function(g)
         g:Slider("Lifetime", "Weapons.TracerTime", 0.3, 5, 0.1, "%.1fs")
     end })
@@ -4655,7 +4665,7 @@ do
 
     p = CatCombat:Page("Auto")
     local au = p:Panel(1, "Automation", 1)
-    au:Toggle("Auto Armor (swap worn / fill empty)", "Auto.Flak", { gear = function(g)
+    au:Toggle("Auto Armor (swap worn / fill empty)", "Auto.Flak", { premium = true, gear = function(g)
         g:Slider("Swap at durability", "Auto.FlakAt", 0, 0.7, 0.01, "%.2f")
         local MATS = { "Flak", "Riot", "Fur", "Chitin", "Ghillie", "Hide", "Cloth", "Scuba", "None" }
         g:Cycle("1st choice", "Auto.FlakP1", MATS)
@@ -4664,12 +4674,12 @@ do
         g:Toggle("Only use these 3", "Auto.FlakOnlyListed")
         g:Toggle("Include Shield", "Auto.FlakShield")
     end })
-    au:Toggle("Auto Heal", "Auto.Heal", { gear = function(g)
+    au:Toggle("Auto Heal", "Auto.Heal", { premium = true, gear = function(g)
         g:Slider("Heal below HP", "Auto.HealAt", 0.1, 0.95, 0.05, "%.2f")
         g:Cycle("Item", "Auto.HealItem", { "Brew first", "Meat first", "Brew only", "Meat only" })
         g:Slider("Cooldown", "Auto.HealCD", 0.3, 10, 0.1, "%.1fs")
     end })
-    au:Toggle("Auto Take All (beaver dams)", "Auto.DamLoot", { gear = function(g)
+    au:Toggle("Auto Take All (beaver dams)", "Auto.DamLoot", { premium = true, gear = function(g)
         g:Slider("Try within (server limit 10)", "Auto.DamReach", 4, 14, 0.5, "%.1f st")
         g:Slider("Re-loot after", "Auto.DamCD", 5, 300, 5, "%ds")
     end })
@@ -4694,12 +4704,12 @@ do
 
     p = CatCombat:Page("Farm")
     local lo = p:Panel(1, "Loot & Supply", 0.7)
-    lo:Toggle("Auto Loot Bodies", "Auto.LootBodies")
-    lo:Toggle("Auto Loot Item Bags", "Auto.LootBags")
-    lo:Toggle("Auto Loot Supply Crates", "Auto.LootSupply")
+    lo:Toggle("Auto Loot Bodies", "Auto.LootBodies", { premium = true })
+    lo:Toggle("Auto Loot Item Bags", "Auto.LootBags", { premium = true })
+    lo:Toggle("Auto Loot Supply Crates", "Auto.LootSupply", { premium = true })
     lo:Slider("Try within (server limit 10)", "Auto.LootReach", 4, 14, 0.5, "%.1f st")
     lo:Separator()
-    lo:Toggle("Auto Refill Turrets (≤10 st)", "Auto.TurretRefill", { gear = function(g)
+    lo:Toggle("Auto Refill Turrets (≤10 st)", "Auto.TurretRefill", { premium = true, gear = function(g)
         g:Slider("Ammo per turret", "Auto.TurretAmmo", 10, 1000, 10, "%d")
     end })
     local sv = p:Panel(2, "Survival", 1)
