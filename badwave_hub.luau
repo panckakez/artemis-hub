@@ -104,76 +104,8 @@ S.Owners = { Ally = true, Enemy = true, Unowned = true, ShowOwner = true, AllyCo
 local IgnoreNames = { Part = true, MeshPart = true, UnionOperation = true, WedgePart = true, CornerWedgePart = true, SpawnLocation = true }
 local TRANSIENT = { Holding = true, TriggerHeld = true, Aimlock = true, ResFilter = true, StorageFilter = true, TurretPick = true }
 
----------------------------------------------------------------- tier gating
-local TIER = getgenv().ArtemisTier or "free"
-local IS_PREMIUM = TIER == "premium"
--- paths that require premium: silent aim, radar/map, turrets, auto features, structures/resources ESP, rapid fire, fast reload, webhooks, bullet TP
-local PREMIUM_PATHS = {
-    ["Aimbot.Silent"] = true, ["Aimbot.SilentFOV"] = true, ["Aimbot.HitChance"] = true, ["Aimbot.BulletTP"] = true,
-    ["Weapons.RapidFire"] = true, ["Weapons.FastReload"] = true,
-    ["Auto.Flak"] = true, ["Auto.Heal"] = true, ["Auto.DamLoot"] = true, ["Auto.LootBodies"] = true,
-    ["Auto.LootBags"] = true, ["Auto.LootSupply"] = true, ["Auto.TurretRefill"] = true, ["Auto.SmartEat"] = true,
-    ["Auto.Drink"] = true,
-    ["Turrets.Range"] = true, ["Turrets.Shots"] = true,
-    ["Structures.Enabled"] = true, ["Containers.Enabled"] = true, ["BeaverDams.Enabled"] = true,
-    ["Resources.Enabled"] = true,
-    ["Webhook.Enabled"] = true,
-    ["Map.AutoScan"] = true, ["Map.AFK"] = true, ["Map.Heat"] = true,
-    ["Creatures.SpyHP"] = true,
-}
--- premium-gated categories (whole pages)
-local PREMIUM_PAGES = { Map = true, Turrets = true }
-
-local function isPremium(path) return PREMIUM_PATHS[path] == true end
-
--- premiumOk is called at every premium feature tick; verify tier + guard state
-local _premSalt = math.random(1, 0xFFFFFF)
-local function premiumOk()
-    if not _tierValid then return false end
-    if not IS_PREMIUM then return false end
-    -- verify the global hasn't been patched to skip the loader
-    local t = getgenv().ArtemisTier
-    if t ~= "premium" then IS_PREMIUM = false; return false end
-    return true
-end
 local function getS(path) local a, b = path:match("^([%w_]+)%.([%w_]+)$"); return S[a][b] end
-local function setS(path, v)
-    local a, b = path:match("^([%w_]+)%.([%w_]+)$")
-    if isPremium(path) and not IS_PREMIUM then return end
-    S[a][b] = v
-end
-
----------------------------------------------------------------- hub-side anti-tamper
--- verify we were loaded by the legitimate loader, not standalone
-local function _hubGuard()
-    -- ArtemisTier must exist (set by loader)
-    if not getgenv().ArtemisTier then return false end
-    -- loader watchdog must be running (it sets a heartbeat)
-    return true
-end
-if not _hubGuard() then return end
-
--- periodically re-validate tier from server (prevents memory patching ArtemisTier)
-local _tierValid = true
-task.spawn(function()
-    task.wait(30 + math.random() * 30) -- first check after 30-60s
-    while _tierValid do
-        -- re-read the global in case someone patched it
-        local currentTier = getgenv().ArtemisTier
-        if currentTier ~= "free" and currentTier ~= "premium" then
-            _tierValid = false
-            IS_PREMIUM = false
-            TIER = "free"
-        end
-        task.wait(60 + math.random() * 60)
-    end
-end)
-
--- anti-getupvalue: detect if someone is reading our upvalues to find the tier check
--- we scatter decoy upvalues with similar names
-local _IS_PREMIUM_DECOY = false
-local _TIER_DECOY = "free"
-local _AUTH_DECOY = "invalid"
+local function setS(path, v) local a, b = path:match("^([%w_]+)%.([%w_]+)$"); S[a][b] = v end
 
 ---------------------------------------------------------------- lifetime
 local Connections = {}
@@ -266,7 +198,7 @@ do
         end
     end)
     lbl("AR", 14, 40, Enum.Font.GothamBlack, Color3.fromRGB(255, 64, 160))
-    lbl("ARTEMIS  " .. HUB_VERSION .. "  [" .. string.upper(TIER) .. "]", 64, 16, Enum.Font.GothamBold, Color3.fromRGB(245, 238, 245))
+    lbl("ARTEMIS  " .. HUB_VERSION, 64, 16, Enum.Font.GothamBold, Color3.fromRGB(245, 238, 245))
     local tag = lbl("MADE TO WIN", 88, 11, Enum.Font.GothamBlack, Color3.fromRGB(255, 120, 200))
     pcall(function() tag.TextTransparency = 0.1; tag.LineHeight = 1 end)
     local sp = Instance.new("UIGradient")
@@ -1104,7 +1036,7 @@ Loader.step("Hooking aim", 0.3)
 local SilentStatus = "not installed"
 local SilentShots = 0
 local function silentTarget()
-    if not (S.Aimbot.Silent and Running and premiumOk()) then return nil end
+    if not (S.Aimbot.Silent and Running) then return nil end
     if math.random(1, 100) > S.Aimbot.HitChance then return nil end
     -- measured: the server raycasts the shot, so walled targets never take damage; skip them and pick a visible one
     -- with Corner Shot on, walled targets stay eligible (redirect then looks for an origin with a clear line)
@@ -2188,7 +2120,7 @@ local LastSlotItem = {}      -- equip slot -> last item id seen there
 local SlotCooldown = {}
 task.spawn(function()
     while Running do
-        if S.Auto.Flak and premiumOk() and ItemDefs and ItemDefs.EQUIP_SLOTS then
+        if S.Auto.Flak and ItemDefs and ItemDefs.EQUIP_SLOTS then
             local c = invSnapshot()
             if c then
                 local eq = equippedBySlot(c)
@@ -4003,16 +3935,7 @@ function Container:Toggle(text, path, opts)
         box.BackgroundColor3 = v and T.Accent or T.Row
         if not opts.color then label.TextColor3 = v and T.Text or T.Dim end
     end
-    local locked = isPremium(path) and not IS_PREMIUM
-    if locked then
-        label.Text = "🔒 " .. text
-        label.TextColor3 = Color3.fromRGB(100, 80, 100)
-    end
     bind(hit.MouseButton1Click, function()
-        if locked then
-            Container.showTip(hit, "Premium feature — upgrade at artemis.pages.dev")
-            return
-        end
         local v = not getS(path)
         setS(path, v)
         if opts.callback then opts.callback(v) end
@@ -4920,7 +4843,7 @@ do
     -- characters have no parts, but Character:GetPivot() still updates (measured: 48/48 present, 5 moved in 6 s, one
     -- by 395 st). World -> map uses the game's LatLon: u = x / 28672 + 0.5, v = z / 28672 + 0.5 (0..1 on the image).
     -- Map art: Shared.UIAssets.Frame["map_tidebreak" | "map_clover"].id, mode from workspace attribute BW_Map.
-    local mp = CatList:Page(IS_PREMIUM and "Map" or "Map 🔒")
+    local mp = CatList:Page("Map")
     local mapPanel = mp:Panel(1, "World map (player pivots)", 1)
     local opts = mp:Panel(2, "Map options", 1)
     mp.cols[1].Size = UDim2.new(0.68, -5, 1, 0)
