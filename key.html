@@ -31,18 +31,26 @@ h1{font-size:2rem;font-weight:900;background:linear-gradient(135deg,#ff40a0,#c86
   </p>
 </div>
 <script>
-// Fetch a free key from the worker
-const WORKER = "https://artemis-keys.YOUR_SUBDOMAIN.workers.dev"; // FILL
 const el = document.getElementById("key");
-
-// For now, show a static demo key — replace with fetch once worker is deployed
-el.textContent = "AFREE-DEMO-KEYY-HERE";
+fetch("https://artemis-keys.artemis-worker.workers.dev/free")
+  .then(r => r.json())
+  .then(data => {
+    if (data.key) {
+      el.textContent = data.key;
+    } else {
+      el.textContent = data.error || "error generating key";
+      el.style.fontSize = ".85rem";
+    }
+  })
+  .catch(() => { el.textContent = "failed to reach server"; });
 
 el.addEventListener("click", () => {
-  navigator.clipboard.writeText(el.textContent).then(() => {
-    el.classList.add("copied");
-    setTimeout(() => el.classList.remove("copied"), 1500);
-  }).catch(() => {});
+  if (el.textContent.startsWith("AFREE")) {
+    navigator.clipboard.writeText(el.textContent).then(() => {
+      el.classList.add("copied");
+      setTimeout(() => el.classList.remove("copied"), 1500);
+    }).catch(() => {});
+  }
 });
 </script>
 </body>
